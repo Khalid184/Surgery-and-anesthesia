@@ -35,6 +35,7 @@ button:hover:enabled{border-color:var(--drape);transform:translateY(-1px)}button
 
 
 .badge{display:inline-block;font-size:.75rem;padding:2px 8px;border-radius:99px;background:color-mix(in srgb,var(--drape) 14%,var(--card));color:var(--drape);margin-inline-start:6px}
+.weak{margin-top:24px;padding:18px;border-radius:20px;border:2px solid var(--no);background:var(--card)}.weak h2{margin:0 0 8px}.weak summary{cursor:pointer;padding:10px 0}.weak summary b{display:block}.weak summary span{font-size:.85rem;color:var(--mute)}.weak summary i{display:block;height:6px;width:var(--w);background:var(--no);border-radius:9px}.weak details{border-top:1px solid var(--line)}.weak li{text-align:left;margin-bottom:6px}
 </style></head><body><main>
 <div class="mon"><canvas id="c" aria-hidden="true"></canvas><div class="v" id="v"></div></div><div id="app"></div></main>
 <script>
@@ -78,12 +79,14 @@ function home(){
   hdr.append(rst);
   LECTURES.forEach((name,k)=>{
     const l=all().filter(q=>q.l===k+1),n=l.filter(q=>q.id in S.done).length;
+    if(!l.length)return;
     const e=btn(`Lecture ${k+1}: ${name}<small>${n} of ${l.length} solved</small>`,()=>start(mix(l),name),'case');
     e.disabled=!l.length;
   });
   $('app').insertAdjacentHTML('beforeend','<h2>Past exams & banks</h2>');
   EXAMS.forEach((name,k)=>{
     const l=all().filter(q=>q.s&&q.s.includes(k)),n=l.filter(q=>q.id in S.done).length;
+    if(!l.length)return;
     const e=btn(`${name}<small>${n} of ${l.length} solved</small>`,()=>start(l,name),'case');
     e.disabled=!l.length;
   });
@@ -228,6 +231,54 @@ function end(){
   btn('‹ Back',home,'back');
 }
 
+/* weak points: each question gets a topic by keywords; [name, regex, where to revise] */
+const T={
+2:[["IVRA (Bier block)", "IVRA|bier|intravenous regional|tourniquet", "Local analgesia PDF (2.pdf), p.13-14"], ["IV lidocaine", "IV lidocaine|intravenous lidocaine", "Local analgesia PDF (2.pdf), p.17"], ["Toxicity & allergy", "toxic|overdose|maximum|safe dose|allerg|accidental", "Local analgesia PDF (2.pdf), p.14-15"], ["Adjuvants", "epinephrine|adrenaline|hyaluronidase|bicarbonate|vasoconstrict|adjuvant", "Local analgesia PDF (2.pdf), p.16"], ["Infiltration, field & ring blocks", "infiltrat|ring block|inverted|teat|field block|line block", "Local analgesia PDF (2.pdf), p.9-12"], ["Topical & intrasynovial", "topical|surface|corneal|splash|proparacaine|gel|synovi|intra-?articular", "Local analgesia PDF (2.pdf), p.7-9"], ["Drug properties: onset & duration", "onset|duration|pka|ionized|protein|bupivacaine|lidocaine|procaine|ester|amide|sodium|channel|fib", "Local analgesia PDF (2.pdf), p.3-6"], ["Perineural & diagnostic blocks", "perineural|diagnostic|lameness|hock", "Local analgesia PDF (2.pdf), p.7"], ["Basics & indications", "local analges|local an[ae]sthe", "Local analgesia PDF (2.pdf), p.2"]],
+1:[['Depth monitoring & reflexes','reflex|depth|eye ?ball|nystagm|palpebral|pedal','Injectable anesthesia PDF, p.2-4'],['Vital signs & hypothermia','heart rate|pulse|temperature|hypotherm|capillary|CRT|mucous|blood pressure|respirat','Injectable anesthesia PDF, p.2-3'],['Definitions','analgesi|sedati|tranquil|hypnosis|narcosis|dissociat|balanced|defin','1.pdf, p.2-3'],['Choosing the anesthetic & patient status','ASA|factor|select|perfect|ideal|fast','1.pdf, p.4-5']],
+3:[['Atropine & glycopyrrolate','atropin|glycopyr|anticholin','3.pdf, p.3-5'],['Acepromazine','acepro|ACP|phenothiaz|acetyl','3.pdf, p.6-8'],['Alpha-2 antagonists','yohimb|atipamez|tolazo|antidote|revers','3.pdf, p.11'],['Xylazine','xylaz','3.pdf, p.9-11'],['Other alpha-2 agonists','detomid|medetomid|romifid|alpha|α2','3.pdf, p.8, 12-13'],['Benzodiazepines','diazep|midazol|benzodia|flumaz','3.pdf, p.14']],
+4:[['Opioids','opioid|morphine|fentanyl|butorph|naloxon|neurolept','Preanesthetic II, p.2-5'],['Standing sedation','standing|sedation|detomidine|acepromazine','Preanesthetic II, p.6-8'],['TIVA, PIVA & muscle relaxants','TIVA|PIVA|triple|guaif|relax','Preanesthetic II, p.9-12'],['Chloral hydrate','chloral|narcosis','Preanesthetic II, p.13-15']],
+5:[['Epidural drugs & doses','dose|ml|mg|lidocaine|xylazine|morphine|ketamine|duration|onset','Epidural PDF, p.13-16'],['Site & technique','space|needle|technique|coccyg|lumbosacral|spinal cord','Epidural PDF, p.7-12'],['Effects, complications & contraindications','effect|complicat|contraind|hypotens|indicat|advantage','Epidural PDF, p.3-6']],
+6:[['Cornual block (horn)','cornual|horn','Regional analgesia PDF, p.7-8'],['Paravertebral block','paravertebral|T13|L1|flank|laparotomy','Regional analgesia PDF, p.9-12'],['Eye blocks','eye|auriculo|supraorbital|retrobulbar|orbit','Regional analgesia PDF, p.4-6'],['Dental & lip blocks','infraorbital|mandib|mental|teeth|lip','Regional analgesia PDF, p.3-4']],
+7:[['Thiopental & barbiturates','thiop|barbitur','Injectable anesthesia PDF, p.5-8'],['Propofol','propofol','Injectable anesthesia PDF, p.9-11'],['Ketamine','ketamin|dissociat|catalep','Injectable anesthesia PDF, p.12-14']],
+8:[['MAC & inhalant agents','MAC|halothane|isoflur|sevoflur|desflur|nitrous|methoxy','Inhalation PDF, p.7-8'],['Breathing circuits & CO2','circuit|rebreath|CO2|soda|hypercap|pop','Inhalation PDF, p.4-7'],['Intubation','intubat|endotracheal|ET tube|cuff','Inhalation PDF, p.7-8'],['Uptake & elimination','partition|solubil|uptake|cardiac output|elimin','Inhalation PDF, p.2-3']],
+9:[['NSAIDs','NSAID|meloxicam|flunixin|COX|prostagl','Pain management PDF, p.11'],['Pain pathway','transduc|transmi|modulat|percept|fib|pathway|nocicept','Pain management PDF, p.4-8'],['Types & assessment of pain','acute|chronic|visceral|somatic|scale|assess|idiopathic|patholog','Pain management PDF, p.5-6, 13'],['Multimodal & pre-emptive analgesia','multimodal|pre-?emptive|opioid|analges','Pain management PDF, p.7, 9-10'],['Lab animals (3Rs)','3R|replacement|reduction|refinement','Pain management PDF, p.2']]
+};
+function topicOf(q){
+  const list=T[q.l]||[];
+  const main=q.q+' '+q.a.map(j=>q.o[j]).join(' ');
+  const hit=s=>list.find(t=>new RegExp('\\b(?:'+t[1]+')','i').test(s));
+  const t=hit(main)||hit(q.k||'');
+  const lec=LECTURES[q.l-1]||'Other questions';
+  return {name:t?`${lec}: ${t[0]}`:`${lec}: general points`,ref:t?t[2]:`${lec} lecture`};
+}
+function weakReport(qs,title){
+  const groups={};
+  qs.forEach(q=>{if(!(q.id in S.done))return;const t=topicOf(q);const g=groups[t.name]||(groups[t.name]={...t,n:0,bad:[]});g.n++;if(!S.done[q.id])g.bad.push(q)});
+  const all_=Object.values(groups),weak=all_.filter(g=>g.bad.length).sort((a,b)=>b.bad.length/b.n-a.bad.length/a.n||b.bad.length-a.bad.length),strong=all_.filter(g=>!g.bad.length);
+  const box=document.createElement('div');box.className='weak';box.dir='rtl';
+  box.innerHTML=`<h2>${title}</h2>`+(!all_.length?'<p>حل أسئلة الأول عشان تظهر نقاط ضعفك.</p>':weak.length?'':'<p>مفيش أخطاء في اللي حليته. 👏</p>')
+   +weak.map((g,n)=>`<details ${n?'':'open'}><summary><b dir="ltr">${g.name}</b><span>غلطت في ${g.bad.length} من ${g.n}</span><i style="--w:${g.bad.length/g.n*100}%"></i></summary><p>راجع: <bdi>${g.ref}</bdi></p><ul dir="ltr">${[...new Set(g.bad.map(q=>q.k||q.a.map(j=>q.o[j]).join(' / ')))].map(k=>`<li>${k}</li>`).join('')}</ul></details>`).join('')
+   +(strong.length?`<p>متمكن منها لحد دلوقتي:</p><p dir="ltr">${strong.map(g=>`<span class="badge">${g.name} (${g.n})</span>`).join(' ')}</p>`:'');
+  const missed=weak.flatMap(g=>g.bad);
+  if(missed.length){const b=document.createElement('button');b.className='go';b.textContent=`أعد حل أسئلة نقاط الضعف (${missed.length})`;b.onclick=()=>{missed.forEach(q=>{delete S.ans[q.id];delete S.done[q.id]});save();start(mix(missed),'Weak points')};box.append(b)}
+  return box;
+}
+const _show2=show;
+show=function(){
+  _show2();
+  const part=list,end_=document.createElement('div');$('app').append(end_);
+  const b=document.createElement('button');b.className='go';b.textContent='حلّل نقاط ضعفي في الجزء ده';
+  const draw=()=>{end_.innerHTML='';const n=part.filter(q=>q.id in S.done).length;
+    if(n===part.length)end_.append(weakReport(part,'خلصت الجزء: نقاط ضعفك'));else end_.append(b)};
+  b.onclick=()=>{end_.innerHTML='';end_.append(weakReport(part,'نقاط ضعفك في اللي حليته من الجزء ده'))};
+  $('qlist').addEventListener('click',e=>{if(e.target.closest('button'))setTimeout(draw)});
+  draw();
+};
+const _home2=home;
+home=function(){
+  _home2();
+  if(Object.keys(S.done).length){const h=$('app').querySelector('h2');const b=btn('📊 نقاط ضعفي<small>تحليل كل اللي حليته</small>',()=>{const r=weakReport(all(),'نقاط ضعفك في كل اللي حليته');b.replaceWith(r)},'case');h.before(b)}
+};
 const c=$('c'),g=c.getContext('2d');let x=0,y=40;c.width=600;c.height=80;
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 function ecg(){
